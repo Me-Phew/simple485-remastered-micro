@@ -2,7 +2,7 @@
 # A MicroPython port of the simple485-remastered library for slave devices.
 
 # ------------------------------------------------------------------------------
-#  Last modified 26.04.2026, 14:37, simple485-remastered-micro                  -
+#  Last modified 09.08.2026, 13:18, simple485-remastered-micro                  -
 # ------------------------------------------------------------------------------
 
 import machine
@@ -183,7 +183,7 @@ class Simple485Remastered:
             self._receiver_state != ReceiverState.IDLE
             and utime.ticks_diff(get_milliseconds(), self._receiving_message.last_byte_timestamp) > INTER_BYTE_TIMEOUT_MS
         ):
-            self._logger.warning("Inter-byte timeout, resetting receiver state.")
+            self._logger.debug("Inter-byte timeout, resetting receiver state.")
             self._receiver_state = ReceiverState.IDLE
             self._receiving_message = None
 
@@ -263,7 +263,7 @@ class Simple485Remastered:
             self._receiving_message.length = byte[0]
 
             if not (0 < self._receiving_message.length <= MAX_MESSAGE_LEN):
-                self._logger.warning(f"Received invalid message length of: {self._receiving_message.length}. Dropping.")
+                self._logger.debug(f"Received invalid message length of: {self._receiving_message.length}. Dropping.")
                 self._receiver_state = ReceiverState.IDLE # Here we must reset to IDLE because we don't know how to read the rest of the message
                 self._receiving_message = None
             else:
@@ -278,7 +278,7 @@ class Simple485Remastered:
                 )
                 self._receiver_state = ReceiverState.STX_RECEIVED
             else:
-                self._logger.warning("Expected STX, but got other data. Dropping.")
+                self._logger.debug("Expected STX, but got other data. Dropping.")
                 self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the state is already corrupted
                 self._receiving_message = None
 
@@ -300,12 +300,12 @@ class Simple485Remastered:
                 if len(self._receiving_message.payload_buffer) == self._receiving_message.length:
                     self._receiver_state = ReceiverState.ETX_RECEIVED
                 else:
-                    self._logger.warning("ETX received but payload length is incorrect. Dropping.")
+                    self._logger.debug("ETX received but payload length is incorrect. Dropping.")
                     self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
                     self._receiving_message = None
                 return
 
-            self._logger.warning("Invalid data byte. Dropping.")
+            self._logger.debug("Invalid data byte. Dropping.")
             self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
             self._receiving_message = None
 
@@ -313,7 +313,7 @@ class Simple485Remastered:
             if byte[0] == self._receiving_message.crc:
                 self._receiver_state = ReceiverState.CRC_OK
             else:
-                self._logger.warning("CRC mismatch. Dropping.")
+                self._logger.debug("CRC mismatch. Dropping.")
                 self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
                 self._receiving_message = None
 
@@ -343,7 +343,7 @@ class Simple485Remastered:
                 else:
                     self._logger.info("Received message for another address. Ignoring.")
             else:
-                self._logger.warning("Expected EOT. Dropping packet.")
+                self._logger.debug("Expected EOT. Dropping packet.")
 
             self._receiver_state = ReceiverState.IDLE
             self._receiving_message = None
