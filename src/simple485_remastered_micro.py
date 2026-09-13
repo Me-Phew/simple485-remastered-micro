@@ -2,19 +2,19 @@
 # A MicroPython port of the simple485-remastered library for slave devices.
 
 # ------------------------------------------------------------------------------
-#  Last modified 09.08.2026, 13:18, simple485-remastered-micro                  -
+#  Last modified 13.09.2026, 00:47, simple485-remastered-micro                  -
 # ------------------------------------------------------------------------------
-
-import machine
-import ubinascii
-import utime
-from micropython import const  # MicroPython specific optimization for compile time constants
 
 # This port uses https://github.com/Me-Phew/micropython-logging,
 # which is a fork of https://github.com/erikdelange/MicroPython-Logging.
 # It should, however, be compatible with any logging library
 # that uses the same interface as the standard Python logging library.
 import logging
+
+import machine
+import ubinascii
+import utime
+from micropython import const  # MicroPython specific optimization for compile time constants
 
 # * -- Protocol definitions (see simple485_remastered/protocol.py) --
 
@@ -181,7 +181,8 @@ class Simple485Remastered:
 
         if (
             self._receiver_state != ReceiverState.IDLE
-            and utime.ticks_diff(get_milliseconds(), self._receiving_message.last_byte_timestamp) > INTER_BYTE_TIMEOUT_MS
+            and utime.ticks_diff(get_milliseconds(), self._receiving_message.last_byte_timestamp)
+            > INTER_BYTE_TIMEOUT_MS
         ):
             self._logger.debug("Inter-byte timeout, resetting receiver state.")
             self._receiver_state = ReceiverState.IDLE
@@ -264,7 +265,8 @@ class Simple485Remastered:
 
             if not (0 < self._receiving_message.length <= MAX_MESSAGE_LEN):
                 self._logger.debug(f"Received invalid message length of: {self._receiving_message.length}. Dropping.")
-                self._receiver_state = ReceiverState.IDLE # Here we must reset to IDLE because we don't know how to read the rest of the message
+                # Here we must reset to IDLE because we don't know how to read the rest of the message
+                self._receiver_state = ReceiverState.IDLE
                 self._receiving_message = None
             else:
                 self._receiver_state = ReceiverState.MESSAGE_LEN_RECEIVED
@@ -279,7 +281,8 @@ class Simple485Remastered:
                 self._receiver_state = ReceiverState.STX_RECEIVED
             else:
                 self._logger.debug("Expected STX, but got other data. Dropping.")
-                self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the state is already corrupted
+                # Here resetting to IDLE is the best option because the state is already corrupted
+                self._receiver_state = ReceiverState.IDLE
                 self._receiving_message = None
 
         elif self._receiver_state == ReceiverState.STX_RECEIVED:
@@ -301,12 +304,14 @@ class Simple485Remastered:
                     self._receiver_state = ReceiverState.ETX_RECEIVED
                 else:
                     self._logger.debug("ETX received but payload length is incorrect. Dropping.")
-                    self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
+                    # Here resetting to IDLE is the best option because the message itself is corrupted
+                    self._receiver_state = ReceiverState.IDLE
                     self._receiving_message = None
                 return
 
             self._logger.debug("Invalid data byte. Dropping.")
-            self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
+            # Here resetting to IDLE is the best option because the message itself is corrupted
+            self._receiver_state = ReceiverState.IDLE
             self._receiving_message = None
 
         elif self._receiver_state == ReceiverState.ETX_RECEIVED:
@@ -314,7 +319,8 @@ class Simple485Remastered:
                 self._receiver_state = ReceiverState.CRC_OK
             else:
                 self._logger.debug("CRC mismatch. Dropping.")
-                self._receiver_state = ReceiverState.IDLE # Here resetting to IDLE is the best option because the message itself is corrupted
+                # Here resetting to IDLE is the best option because the message itself is corrupted
+                self._receiver_state = ReceiverState.IDLE
                 self._receiving_message = None
 
         elif self._receiver_state == ReceiverState.CRC_OK:
@@ -323,7 +329,7 @@ class Simple485Remastered:
                     self._receiving_message.dst_address == self._address
                     or self._receiving_message.dst_address == BROADCAST_ADDRESS
                 )
-                
+
                 if is_for_us:
                     if self._receiving_message.length > LONG_MESSAGE_RESPONSE_DELAY_THRESHOLD:
                         self._next_response_delay_ms = LONG_MESSAGE_RESPONSE_DELAY_MS
@@ -331,12 +337,12 @@ class Simple485Remastered:
                         self._next_response_delay_ms = LINE_READY_TIME_MS
 
                     message = ReceivedMessage(
-                    src_address=self._receiving_message.src_address,
-                    dest_address=self._receiving_message.dst_address,
-                    transaction_id=self._receiving_message.transaction_id,
-                    length=self._receiving_message.length,
-                    payload=self._receiving_message.payload_buffer,
-                    originating_bus=self,
+                        src_address=self._receiving_message.src_address,
+                        dest_address=self._receiving_message.dst_address,
+                        transaction_id=self._receiving_message.transaction_id,
+                        length=self._receiving_message.length,
+                        payload=self._receiving_message.payload_buffer,
+                        originating_bus=self,
                     )
                     self._received_messages.append(message)
                     self._logger.info(f"Successfully received message: {message}")
@@ -410,7 +416,9 @@ class Simple485Remastered:
                 transmission_time_us = int(transmission_time_s * 1_000_000)
 
                 if self._logger.getLevel() <= logging.DEBUG:
-                    self._logger.debug(f"Message transmission time: {transmission_time_s} s ({transmission_time_us} us)")
+                    self._logger.debug(
+                        f"Message transmission time: {transmission_time_s} s ({transmission_time_us} us)"
+                    )
 
                 utime.sleep_us(transmission_time_us)
         except OSError as e:

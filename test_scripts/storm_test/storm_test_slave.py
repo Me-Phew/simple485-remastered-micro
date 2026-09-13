@@ -29,9 +29,10 @@ Usage:
 
 import logging
 import time
+
 from machine import UART, Pin
 
-from simple485_remastered_micro import Slave, ReceivedMessage
+from simple485_remastered_micro import ReceivedMessage, Slave
 
 logger = logging.getLogger(__name__, level=logging.DEBUG)
 
