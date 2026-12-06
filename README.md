@@ -2,7 +2,7 @@
 
 _A MicroPython port of the [Simple 485 Remastered](https://github.com/Me-Phew/simple485-remastered) library for slave devices._
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GNU%20GPLv3-green.svg)](https://opensource.org/licenses/MIT)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GNU%20GPLv3-green.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 ## Requirements
 This port uses https://github.com/Me-Phew/micropython-logging, which is a fork of https://github.com/erikdelange/MicroPython-Logging.
@@ -15,7 +15,7 @@ Simply copy the simple485_remastered_micro.py file onto your microcontroller.
 
 These scripts are designed to test the library's performance and robustness on real hardware. They are essential for verifying behavior in a real-world environment with physical RS485 transceivers and wiring.
 
-More details on how to run these tests can be found in the [CPython version repo](https://github.com/Me-Phew/simple485-remastered/blob/main/test_scripts/README.md) 
+More details on how to run these tests can be found in the [CPython version repo](https://github.com/Me-Phew/simple485-remastered/blob/main/test_scripts/README.md)
 
 ## API at a Glance
 
@@ -30,7 +30,7 @@ Contributions are welcome! If you find a bug or have a feature request, please o
 
 ## License
 
-This project is licensed under the MIT License—see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU General Public License v3.0, the license of the original Simple485 and pySimple485; see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgements
 This project is inspired by the original work of [rzeman9](https://github.com/rzeman9)
