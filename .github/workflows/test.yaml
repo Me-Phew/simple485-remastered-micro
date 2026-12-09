@@ -24,5 +24,9 @@ jobs:
         run: uv sync --group dev
       - name: Lint
         run: |
-          uvx ruff@0.15.0 check
-          uvx ruff@0.15.0 format --check
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+      # test_scripts (manual on-device scripts) are left out, as room-controller
+      # leaves its tests out.
+      - name: Typecheck
+        run: uv run --frozen ty check src
