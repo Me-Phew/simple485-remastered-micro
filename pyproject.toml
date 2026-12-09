@@ -36,6 +36,11 @@ ignore = [
 quote-style = "double"
 indent-style = "space"
 
+[tool.ty.src]
+# The package and the on-device test scripts, so the scripts break CI if the Slave API changes
+# under them. They import simple485_remastered_micro, which ty finds in src/.
+include = ["src", "test_scripts"]
+
 # machine, micropython, rp2 etc. resolve to micropython-rp2-rpi_pico-stubs in the dev group.
 [tool.ty.analysis]
 # ty always resolves stdlib names to its bundled CPython typeshed, so MicroPython's own variants
