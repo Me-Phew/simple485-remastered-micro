@@ -26,7 +26,6 @@ jobs:
         run: |
           uv run --frozen ruff check .
           uv run --frozen ruff format --check .
-      # test_scripts (manual on-device scripts) are left out, as room-controller
-      # leaves its tests out.
+      # src/ and test_scripts/; see [tool.ty.src] in pyproject.toml.
       - name: Typecheck
-        run: uv run --frozen ty check src
+        run: uv run --frozen ty check

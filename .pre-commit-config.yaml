@@ -48,10 +48,10 @@ repos:
     hooks:
       - id: typecheck
         name: Typecheck
-        # The ty pinned in uv.lock, on the whole package, as CI runs it.
-        entry: uv run --frozen ty check src
+        # The ty pinned in uv.lock, on the files CI checks ([tool.ty.src]).
+        entry: uv run --frozen ty check
         language: system
-        files: ^src/.*\.py$
+        files: ^(src|test_scripts)/.*\.py$
         pass_filenames: false
         types:
           - python

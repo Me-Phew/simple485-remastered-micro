@@ -14,7 +14,7 @@ pings, which is useful for testing the master's timeout and retry mechanisms.
 
 Usage:
 1. Run this script on a slave device connected to the bus.
-2. Configure the `serial_port` in the `__init__` method below to match your system.
+2. Set the UART and transceiver pin constants below to match your wiring.
 3. Run the corresponding `address_range_test_master.py` on the master device.
 """
 
@@ -36,7 +36,8 @@ UART_ID = 0
 BAUDRATE = 9600
 UART_TX_PIN = 16
 UART_RX_PIN = 17
-TRANSCEIVER_PIN = None
+# GPIO driving the transceiver's DE/RE (transmit mode) pin, as on the room puzzles.
+TRANSCEIVER_PIN = 18
 
 # --- Test Configuration ---
 FIRST_ADDRESS = 1
@@ -59,7 +60,12 @@ class AddrTestSlave(Slave):
         interface = UART(UART_ID, baudrate=BAUDRATE, tx=Pin(UART_TX_PIN), rx=Pin(UART_RX_PIN))
 
         self._current_address = FIRST_ADDRESS
-        super().__init__(interface=interface, address=self._current_address)
+        super().__init__(
+            interface=interface,
+            interface_baudrate=BAUDRATE,
+            address=self._current_address,
+            transmit_mode_pin=TRANSCEIVER_PIN,
+        )
 
         self._ping_received = False
         self._simulated_failures_count = SIMULATED_FAILURES_COUNT
@@ -124,12 +130,12 @@ class AddrTestSlave(Slave):
             logger.info(f"--- Starting Iteration {i + 1}/{ITERATIONS} ---")
             while self._current_address <= LAST_ADDRESS:
                 self._ping_received = False
-                self._set_address(self._current_address)
+                self._bus.set_address(self._current_address)
                 logger.info(f"Now listening on address: {self._current_address}")
 
                 # Wait until a ping has been handled AND the outgoing "pong"
                 # has been fully sent before changing the address.
-                while not self._ping_received or self._pending_send():
+                while not self._ping_received or self._bus.pending_send():
                     self._loop()  # Process bus I/O
                     time.sleep(0.0001)
 

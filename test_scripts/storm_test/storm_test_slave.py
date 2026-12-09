@@ -19,7 +19,7 @@ Dependencies:
 
 Usage:
 1. Run this script on a slave device connected to the bus.
-2. Configure the `serial_port` in the `__init__` method below.
+2. Set the UART and transceiver pin constants below to match your wiring.
 3. Run the corresponding `storm_test_master.py` on the master device.
 """
 
@@ -41,7 +41,8 @@ UART_ID = 0
 BAUDRATE = 9600
 UART_TX_PIN = 16
 UART_RX_PIN = 17
-TRANSCEIVER_PIN = None
+# GPIO driving the transceiver's DE/RE (transmit mode) pin, as on the room puzzles.
+TRANSCEIVER_PIN = 18
 
 # --- Test Configuration ---
 FIRST_ADDRESS = 1
@@ -63,7 +64,12 @@ class StormTestSlave(Slave):
         interface = UART(UART_ID, baudrate=BAUDRATE, tx=Pin(UART_TX_PIN), rx=Pin(UART_RX_PIN))
 
         self._current_address = FIRST_ADDRESS
-        super().__init__(interface=interface, address=self._current_address)
+        super().__init__(
+            interface=interface,
+            interface_baudrate=BAUDRATE,
+            address=self._current_address,
+            transmit_mode_pin=TRANSCEIVER_PIN,
+        )
 
         self._payload_received = False
         self._simulated_failures_count = SIMULATED_FAILURES_COUNT
@@ -114,7 +120,7 @@ class StormTestSlave(Slave):
         for i in range(ITERATIONS):
             logger.info(f"--- Starting Iteration {i + 1}/{ITERATIONS} ---")
             while self._current_address <= LAST_ADDRESS:
-                self._set_address(self._current_address)
+                self._bus.set_address(self._current_address)
                 logger.info(f"--- Now listening on address: {self._current_address} ---")
                 for payload_length in range(*PAYLOAD_LENGTH_RANGE):
                     self._payload_received = False
@@ -123,7 +129,7 @@ class StormTestSlave(Slave):
                     # Wait until a payload is received AND the echo response is fully sent.
                     # This prevents a race condition where the slave might expect the
                     # next payload before the master has received the previous response.
-                    while not self._payload_received or self._pending_send():
+                    while not self._payload_received or self._bus.pending_send():
                         self._loop()
                         time.sleep(0.0001)
                 self._current_address += 1
