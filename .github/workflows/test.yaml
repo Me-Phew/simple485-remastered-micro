@@ -29,3 +29,5 @@ jobs:
       # src/ and test_scripts/; see [tool.ty.src] in pyproject.toml.
       - name: Typecheck
         run: uv run --frozen ty check
+      - name: Test
+        run: docker run --rm -v "$PWD":/repo:ro -w /repo docker.io/micropython/unix:v1.29.0 tests/test_crc.py
