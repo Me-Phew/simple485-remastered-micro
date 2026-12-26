@@ -29,6 +29,26 @@ FIRST_NODE_ADDRESS = const(0)
 MASTER_ADDRESS = const(FIRST_NODE_ADDRESS)
 BROADCAST_ADDRESS = const(255)
 LAST_NODE_ADDRESS = const(BROADCAST_ADDRESS - 1)
+CRC_START = const(0xFFFF)
+# The CRC of every value of four bits.
+_CRC_TABLE = (
+    0x0000,
+    0x1021,
+    0x2042,
+    0x3063,
+    0x4084,
+    0x50A5,
+    0x60C6,
+    0x70E7,
+    0x8108,
+    0x9129,
+    0xA14A,
+    0xB16B,
+    0xC18C,
+    0xD1AD,
+    0xE1CE,
+    0xF1EF,
+)
 
 
 class ControlSequence:
@@ -49,7 +69,16 @@ class ReceiverState:
     MESSAGE_LEN_RECEIVED = const(5)
     STX_RECEIVED = const(6)
     ETX_RECEIVED = const(7)
-    CRC_OK = const(8)
+    CRC_HIGH_RECEIVED = const(8)
+    CRC_OK = const(9)
+
+
+def update_crc(crc, data):
+    # CRC-16/CCITT-FALSE, four bits at a time. The mask keeps the numbers small enough to need no memory of their own.
+    for byte in data:
+        crc = ((crc << 4) & 0xFFFF) ^ _CRC_TABLE[(crc >> 12) ^ (byte >> 4)]
+        crc = ((crc << 4) & 0xFFFF) ^ _CRC_TABLE[(crc >> 12) ^ (byte & 15)]
+    return crc
 
 
 def is_valid_node_address(address):
@@ -78,7 +107,8 @@ class ReceivingMessage:
         self.src_address = None
         self.transaction_id = None
         self.length = None
-        self.crc = None
+        self.crc = CRC_START
+        self.received_crc_high = 0
         self.is_first_nibble = True
         self.incoming = 0
         self.payload_buffer = b""
@@ -211,16 +241,18 @@ class Simple485Remastered:
             + bytes([message_len])
             + ControlSequence.STX
         )
-        crc = self._address ^ dst_address ^ message_len
+        crc = update_crc(CRC_START, (dst_address, self._address, transaction_id, message_len))
+        crc = update_crc(crc, payload)
         for i in range(message_len):
-            crc ^= payload[i]
             byte = payload[i] & 240
             byte = byte | (~(byte >> 4) & 15)
             text_buffer += bytes([byte])
             byte = payload[i] & 15
             byte = byte | ((~byte << 4) & 240)
             text_buffer += bytes([byte])
-        text_buffer += ControlSequence.ETX + bytes([crc]) + ControlSequence.EOT + ControlSequence.LF * 2
+        text_buffer += (
+            ControlSequence.ETX + bytes([crc >> 8, crc & 0xFF]) + ControlSequence.EOT + ControlSequence.LF * 2
+        )
 
         if self._logger.getLevel() <= logging.DEBUG:
             self._logger.debug(f"Queuing message, buffer: {text_buffer.hex()}, dest_address: {dst_address}")
@@ -273,10 +305,14 @@ class Simple485Remastered:
 
         elif self._receiver_state == ReceiverState.MESSAGE_LEN_RECEIVED:
             if byte == ControlSequence.STX:
-                self._receiving_message.crc = (
-                    self._receiving_message.dst_address
-                    ^ self._receiving_message.src_address
-                    ^ self._receiving_message.length
+                self._receiving_message.crc = update_crc(
+                    CRC_START,
+                    (
+                        self._receiving_message.dst_address,
+                        self._receiving_message.src_address,
+                        self._receiving_message.transaction_id,
+                        self._receiving_message.length,
+                    ),
                 )
                 self._receiver_state = ReceiverState.STX_RECEIVED
             else:
@@ -296,7 +332,9 @@ class Simple485Remastered:
                     self._receiving_message.is_first_nibble = True
                     self._receiving_message.incoming |= byte[0] & 15
                     self._receiving_message.payload_buffer += bytes([self._receiving_message.incoming])
-                    self._receiving_message.crc ^= self._receiving_message.incoming
+                    self._receiving_message.crc = update_crc(
+                        self._receiving_message.crc, (self._receiving_message.incoming,)
+                    )
                 return
 
             if byte == ControlSequence.ETX:
@@ -315,7 +353,13 @@ class Simple485Remastered:
             self._receiving_message = None
 
         elif self._receiver_state == ReceiverState.ETX_RECEIVED:
-            if byte[0] == self._receiving_message.crc:
+            # Not compared yet: after a wrong high byte the receiver would wait for a new packet,
+            # and take a low byte of 0x01 for its start.
+            self._receiving_message.received_crc_high = byte[0]
+            self._receiver_state = ReceiverState.CRC_HIGH_RECEIVED
+
+        elif self._receiver_state == ReceiverState.CRC_HIGH_RECEIVED:
+            if (self._receiving_message.received_crc_high << 8 | byte[0]) == self._receiving_message.crc:
                 self._receiver_state = ReceiverState.CRC_OK
             else:
                 self._logger.debug("CRC mismatch. Dropping.")

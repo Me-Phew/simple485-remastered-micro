@@ -11,6 +11,16 @@ It should, however, be compatible with any logging library that uses the same in
 ## Installation
 Simply copy the simple485_remastered_micro.py file onto your microcontroller.
 
+Packets carry a CRC-16 (CCITT-FALSE). Every node on a bus, the master included, needs a version with the same checksum: packets from a version with the older one-byte checksum are dropped.
+
+### Tests
+
+The checksum tests run on MicroPython (unix port):
+
+```bash
+docker run --rm -v "$PWD":/repo:ro -w /repo docker.io/micropython/unix:v1.29.0 tests/test_crc.py
+```
+
 ### Manual Hardware Tests (`/test_scripts`)
 
 These scripts are designed to test the library's performance and robustness on real hardware. They are essential for verifying behavior in a real-world environment with physical RS485 transceivers and wiring.
